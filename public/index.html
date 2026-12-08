@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balloon Trivia</title>
+<style>body {
+  font-family: "Times New Roman",Times,serif;
+  background: #ffffff;
+  color: #121213;
+  margin: 0;
+  padding: 20px;
+  display: flex;
+  justify-content: center;
+}
+
+main {
+  width: 100%;
+  max-width: 560px;
+  background: #ffffff;
+  padding: 24px;
+}
+
+h1 {
+  font-size: 2rem;
+  font-weight: 800;
+  text-align: center;
+  margin: 12px 0 24px;
+}
+
+.opts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.opt {
+  text-align: center;
+  padding: 18px 10px;
+  border-radius: 3px;
+  border: 2px solid #d3d6da;
+  background: #ffffff;
+  color: #121213;
+  font-size: 1rem;
+  font-weight: bold;
+  min-height: 65px;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.opt:hover:enabled {
+  background: #eeeeee;
+  border-colour: #121213;
+}
+
+.opt.ok {
+  border-color: #6aaa64;
+  background: #6aaa64;
+  color: white;
+}
+
+.opt.bad {
+  border-color: #d9534f;
+  background: #d9534f;
+  color: white;
+}
+
+.primary {
+  margin-top: 25px;
+  padding: 14px 22px;
+  border: none;
+  background: #121213;
+  color: white;
+  font-weight: bold;
+  font-size: 1rem;
+}
+
+input {
+  font-family: "Times New Roman", Times, serif;
+  font-size: 1rem;
+  padding: 15px;
+  border: 2px solid #d3d6da;}
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  color: #747c7e;
+}
+
+.score {
+  font-size: 2.5rem;
+  font-weight: 800;
+  margin: 4px 0;
+}
+
+#nameError {
+  color: #d9534f;
+  font-weight: bold;
+  min-height: 2.4em;
+}
+
+ol {
+  padding-left: 15px;
+  line-height: 1.7;
+}
+.msg {
+  font-size: 1.2rem;
+  font-weight: bold;
+  text-align: center;
+  margin-top: 18px;
+}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+var QUESTIONS = [
+  {q:"What is the capital city of Australia?", a:["Perth","Melbourne","Canberra","Sydney"], c:2},
+  {q:"How many bags of cocaine has Adam done at Club Rose Bay in the last month?", a:["4","6","3","7+"], c:3},
+  {q:"How tall is LeBron James?", a:["6'9","6'10","6'8","I'm homosexual"], c:0},
+  {q:"Which gas do plants absorb from the air?", a:["Oxygen","Carbon dioxide","Hydrogen","Nitrogen"], c:1},
+  {q:"Which one of these is NOT a Yamaha product?", a:["Piano","Boat","Phone","Motorcycle"], c:2}
+];
+var app = document.getElementById("app");
+
+var i = 0, score = 0, answered = false;
+
+function show() {
+
+  if (localStorage.getItem("quizCompleted")) {
+    app.innerHTML = "<h1>THANK YOU <3.</h1>";
+    return;
+  }
+
+  answered = false;
+  var d = QUESTIONS[i];
+
+  app.innerHTML = '<div class="top"><span>Question ' + (i+1) + ' of ' + QUESTIONS.length +
+    '</span><span>Score: ' + score + '</span></div><h1></h1><div class="opts"></div>' +
+    '<p class="msg"></p><button class="primary" hidden></button>';
+
+  app.querySelector("h1").textContent = d.q;
+
+  var box = app.querySelector(".opts");
+
+  d.a.forEach(function(t, n) {
+    var b = document.createElement("button");
+    b.className = "opt";
+    b.textContent = t;
+    b.onclick = function() { pick(n); };
+    box.appendChild(b);
+  });
+
+}
+
+function pick(n) {
+  if (answered) return;
+  answered = true;
+  var d = QUESTIONS[i];
+  app.querySelectorAll(".opt").forEach(function(b, k) {
+    b.disabled = true;
+    if (k === d.c) b.classList.add("ok");
+    else if (k === n) b.classList.add("bad");
+  });
+  var msg = app.querySelector(".msg");
+  if (n === d.c) { score++; msg.textContent = "Correct!"; }
+  else { msg.textContent = "Nope. The answer is " + d.a[d.c] + "."; }
+  var nb = app.querySelector(".primary");
+  nb.hidden = false;
+  nb.textContent = (i === QUESTIONS.length - 1) ? "See my score" : "Next question";
+  nb.onclick = function() { i++; if (i < QUESTIONS.length) show(); else finish(); };
+}
+
+function finish() {
+  localStorage.setItem("quizCompleted", "true");
+  app.innerHTML = '<div class="top"><span>Not Bad</span></div>' +
+'<div class="score">' + score + ' / ' + QUESTIONS.length +
+' (' + Math.round((score / QUESTIONS.length) * 100) + '%)</div>' +
+    '<p>Enter your name to save your score.</p>' +
+    '<input id="name" maxlength="10" placeholder="Your Name PLZ">' +
+    '<button class="primary" id="save">Save score</button>' +
+    '<p id="nameError"></p>' +
+    '<h1>Leaderboard</h1><ol id="board"></ol>' +
+    '<button class="primary" id="again">Continue</button>';
+  document.getElementById("save").onclick = submitScore;
+  document.getElementById("again").onclick = function() { i = 0; score = 0; show(); };
+  loadBoard();
+}
+
+async function submitScore() {
+    var saveButton = document.getElementById("save");
+
+  if (saveButton.disabled) return;
+
+  saveButton.disabled = true;
+  saveButton.textContent = "Saving...";
+  var name = document.getElementById("name").value.trim() || "Anonymous";
+  var res = await fetch("/api/scores", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({name: name, score: score})
+  });
+  var out = await res.json();
+  var msg = document.getElementById("nameError");
+  if (!res.ok) {
+    msg.textContent = out.error || "Something went wrong... my bad gang";
+saveButton.disabled = false;
+  saveButton.textContent = "Save score";
+  return;
+}
+  msg.textContent = "Saved! :)";
+  loadBoard();
+}
+
+async function loadBoard() {
+  var list = await (await fetch("/api/scores")).json();
+  var ol = document.getElementById("board");
+  ol.innerHTML = "";
+  list.forEach(function(e) {
+    var li = document.createElement("li");
+    li.textContent = e.name + ": " + e.points + " points (" + e.games + " quizzes)";
+    ol.appendChild(li);
+  });
+}
+
+show();
+</script>
+</body>
+</html>
